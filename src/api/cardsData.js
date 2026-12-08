@@ -28,7 +28,7 @@ export const CARDS_API = [
 export const META_DECKS = [
   {
     id: "hog-26",
-    name: "Montapuercos Ciclo 2.6",
+    name: "Montapuercos Ciclo",
     archetype: "Ciclo Rápido",
     color: "from-cyan-500 to-blue-600",
     description: "Un clásico inmortal. Defiende con bajo coste y cicla el Montapuercos constantemente.",

@@ -1,17 +1,17 @@
-# React + Vite
+# Royale Decks
+Proyecto escolar de React, React Router, Vite y Tailwind. Constructor de mazos de hasta ocho cartas, catálogo de 24 cartas, detalles y filtros. No afiliado a Supercell.
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Ejecutar
+Instala Node.js compatible con Vite 8 (22.12+ o 20.19+). Abre esta carpeta en VS Code y ejecuta `npm install`, `npm run dev`. Si hay errores con dependencias nativas, borra node_modules y package-lock.json y repite npm install. `npm run build` genera dist; `npm test` ejecuta pruebas de la API con respuestas simuladas.
 
-Currently, two official plugins are available:
+## Fuente de datos
+https://royaleapi.github.io/cr-api-data/json/cards.json (catálogo público, sin token). Se relaciona con las 24 cartas del proyecto mediante la clave de cada imagen. Los nombres en español y funciones son locales. Si la consulta falla se indica el modo local de respaldo y se puede reintentar. Los mazos son ejemplos, no rankings actuales. Las imágenes remotas tienen un marcador de respaldo si no cargan.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Rutas
+- `/`: constructor y catálogo.
+- `/carta/1`: ficha individual.
+- `/equipo`: propósito y equipo (completar miembros en src/pages/Pages.jsx).
+- `*`: 404 personalizada.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-"# clash-royale-decks" 
+## Vercel
+Sube el código a GitHub (sin node_modules ni dist). Importa el repositorio en Vercel, selecciona Vite, directorio raíz del proyecto, `npm run build`, salida `dist`. No se requieren variables de entorno. Verifica las rutas directas, el aviso de fuente y las imágenes. El archivo vercel.json incluye la reescritura SPA. Publica el comercial y agrega enlaces al documento.

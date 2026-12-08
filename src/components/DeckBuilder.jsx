@@ -1,4 +1,4 @@
-import React from 'react';
+import CardImage from './CardImage';
 import { Trash2, Shuffle, Droplet, Copy, Sparkles, X, Layers } from 'lucide-react';
 
 export default function DeckBuilder({ deck, onRemoveCard, onClearDeck, onRandomDeck, onCopyDeck }) {
@@ -102,7 +102,7 @@ export default function DeckBuilder({ deck, onRemoveCard, onClearDeck, onRandomD
                     <span className="text-[10px] font-bold">Quitar</span>
                   </div>
 
-                  <img
+                  <CardImage
                     src={card.image}
                     alt={card.name}
                     className="w-full h-[72%] object-contain mt-1 drop-shadow-md"

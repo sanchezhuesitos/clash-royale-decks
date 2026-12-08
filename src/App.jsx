@@ -1,11 +1,15 @@
-import React, { useState, useMemo } from 'react';
-import { CARDS_API, META_DECKS } from './api/cardsData';
+import CardImage from './components/CardImage';
+import { useState, useMemo } from 'react';
+import { META_DECKS } from './api/cardsData';
+import { Link, Route, Routes } from 'react-router-dom';
+import { useCards } from './api/useCards';
+import { About, NotFound, CardDetails } from './pages/Pages';
 import CardItem from './components/CardItem';
 import DeckBuilder from './components/DeckBuilder';
 import { Search, Crown, Shield, Swords, Droplet, ArrowUpDown, CheckCircle2, Sparkles } from 'lucide-react';
 
-export default function App() {
-  const [currentDeck, setCurrentDeck] = useState([]);
+export function Catalog({ cards, status, retry, currentDeck, setCurrentDeck }) {
+  const [limit, setLimit] = useState(12);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterRarity, setFilterRarity] = useState("Todas");
   const [filterType, setFilterType] = useState("Todos");
@@ -39,7 +43,7 @@ export default function App() {
 
   const handleLoadMetaDeck = (meta) => {
     const selectedCards = meta.cardIds
-      .map(id => CARDS_API.find(c => c.id === id))
+      .map(id => cards.find(c => c.id === id))
       .filter(Boolean);
     setCurrentDeck(selectedCards);
     triggerToast(`Mazo "${meta.name}" cargado en el constructor ⚡`);
@@ -47,22 +51,28 @@ export default function App() {
   };
 
   const handleRandomDeck = () => {
-    const shuffled = [...CARDS_API].sort(() => 0.5 - Math.random());
+    const shuffled = [...cards];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
     setCurrentDeck(shuffled.slice(0, 8));
     triggerToast("¡Mazo aleatorio generado! 🎲");
   };
 
-  const handleCopyDeck = () => {
+  const handleCopyDeck = async () => {
     if (currentDeck.length === 0) return;
     const avg = (currentDeck.reduce((a, b) => a + b.elixir, 0) / currentDeck.length).toFixed(1);
     const list = currentDeck.map(c => `• ${c.name} (${c.elixir}💧)`).join('\n');
     const text = `🏆 Mi Mazo de Clash Royale (${avg} Elixir):\n${list}`;
-    navigator.clipboard.writeText(text);
-    triggerToast("¡Mazo copiado al portapapeles! 📋");
+    try {
+      await navigator.clipboard.writeText(text);
+      triggerToast("¡Mazo copiado al portapapeles!");
+    } catch { triggerToast("No se pudo copiar el mazo."); }
   };
 
   const filteredCards = useMemo(() => {
-    const filtered = CARDS_API.filter(card => {
+    const filtered = cards.filter(card => {
       const matchesName = card.name.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesRarity = filterRarity === "Todas" || card.rarity === filterRarity;
       const matchesType = filterType === "Todos" || card.type === filterType;
@@ -82,7 +92,7 @@ export default function App() {
       return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
     }
     return filtered;
-  }, [searchTerm, filterRarity, filterType, filterElixir, sortBy]);
+  }, [cards, searchTerm, filterRarity, filterType, filterElixir, sortBy]);
 
   const elixirOptions = ["Todos", "1", "2", "3", "4", "5", "6+"];
 
@@ -117,9 +127,11 @@ export default function App() {
             </span>
           </div>
         </div>
+        <nav className="max-w-6xl mx-auto px-4 pb-3 flex gap-4 text-sm font-bold text-cyan-300"><Link to="/">Inicio</Link><Link to="/equipo">¿Quiénes somos?</Link></nav>
       </header>
 
       <main className="max-w-6xl mx-auto px-4 pt-8 space-y-10">
+        <div role="status" className="rounded-xl border border-blue-800 bg-slate-900 px-4 py-3 text-sm text-cyan-200">{status === "live" ? "Fuente: catálogo público de RoyaleAPI" : status === "loading" ? "Consultando RoyaleAPI… (catálogo local provisional)" : "Sin conexión a RoyaleAPI. Mostrando catálogo local de respaldo."} {status === "offline" && <button className="ml-3 underline text-amber-300" onClick={retry}>Reintentar</button>}</div>
         {/* Constructor de Mazo */}
         <section>
           <DeckBuilder
@@ -141,15 +153,15 @@ export default function App() {
               <div className="p-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40">
                 <Shield className="w-5 h-5 text-amber-400" />
               </div>
-              <h2 className="font-clash text-2xl text-white">Mazos Meta Populares</h2>
+              <h2 className="font-clash text-2xl text-white">Mazos de ejemplo</h2>
             </div>
             <span className="text-xs text-slate-400 hidden sm:inline">Haz clic para equipar al instante</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {META_DECKS.map(meta => {
-              const metaCards = meta.cardIds.map(id => CARDS_API.find(c => c.id === id)).filter(Boolean);
-              const metaAvg = (metaCards.reduce((acc, c) => acc + c.elixir, 0) / metaCards.length).toFixed(1);
+              const metaCards = meta.cardIds.map(id => cards.find(c => c.id === id)).filter(Boolean);
+              const metaAvg = metaCards.length ? (metaCards.reduce((acc, c) => acc + c.elixir, 0) / metaCards.length).toFixed(1) : "0.0";
 
               return (
                 <div
@@ -173,7 +185,7 @@ export default function App() {
                     {/* Miniaturas de las 8 cartas del mazo meta */}
                     <div className="grid grid-cols-8 gap-1 bg-slate-950/80 p-2 rounded-xl border border-slate-800/80 mb-4">
                       {metaCards.map(c => (
-                        <img
+                        <CardImage
                           key={c.id}
                           src={c.image}
                           alt={c.name}
@@ -207,7 +219,7 @@ export default function App() {
             <div className="flex items-center gap-2.5">
               <Sparkles className="w-6 h-6 text-cyan-400" />
               <h2 className="font-clash text-2xl text-white">
-                Colección de Cartas <span className="text-sm font-sans text-slate-400 font-normal">({filteredCards.length})</span>
+                Colección de Cartas <span className="text-sm font-sans text-slate-400 font-normal">({Math.min(limit, filteredCards.length)} de {filteredCards.length})</span>
               </h2>
             </div>
 
@@ -217,6 +229,7 @@ export default function App() {
                 <Search className="w-4 h-4 text-cyan-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
+                  aria-label="Buscar carta"
                   placeholder="Buscar carta..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -225,6 +238,7 @@ export default function App() {
               </div>
 
               <select
+                aria-label="Filtrar rareza"
                 value={filterRarity}
                 onChange={(e) => setFilterRarity(e.target.value)}
                 className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-400 cursor-pointer"
@@ -237,6 +251,7 @@ export default function App() {
               </select>
 
               <select
+                aria-label="Filtrar tipo"
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
                 className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-400 cursor-pointer"
@@ -247,9 +262,11 @@ export default function App() {
                 <option value="Estructura">🏰 Estructuras</option>
               </select>
 
+              <select aria-label="Cantidad de cartas" value={limit} onChange={e => setLimit(Number(e.target.value))} className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200"><option value={8}>8 cartas</option><option value={12}>12 cartas</option><option value={24}>24 cartas</option><option value={9999}>Todas</option></select>
               <div className="relative flex items-center">
                 <ArrowUpDown className="w-3.5 h-3.5 text-amber-400 absolute left-3 pointer-events-none" />
                 <select
+                  aria-label="Ordenar cartas"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
                   className="bg-slate-950 border border-slate-700 rounded-xl pl-8 pr-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-400 cursor-pointer"
@@ -290,16 +307,15 @@ export default function App() {
           {/* Cuadrícula de Cartas */}
           {filteredCards.length > 0 ? (
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3 sm:gap-4">
-              {filteredCards.map(card => {
+              {filteredCards.slice(0, limit).map(card => {
                 const isSelected = currentDeck.some(c => c.id === card.id);
                 return (
-                  <CardItem
-                    key={card.id}
+                  <div key={card.id} className="flex flex-col gap-2"><CardItem
                     card={card}
                     onClick={handleAddCard}
                     isSelected={isSelected}
                     disabled={currentDeck.length >= 8}
-                  />
+                  /><Link className="text-center text-xs font-bold text-cyan-300 hover:underline" to={`/carta/${card.id}`}>Ver detalles</Link></div>
                 );
               })}
             </div>
@@ -324,4 +340,15 @@ export default function App() {
       </main>
     </div>
   );
+}
+
+export default function App() {
+  const { cards, status, retry } = useCards();
+  const [currentDeck, setCurrentDeck] = useState([]);
+  return <Routes>
+    <Route path="/" element={<Catalog cards={cards} status={status} retry={retry} currentDeck={currentDeck.map(c => cards.find(item => item.id === c.id) || c)} setCurrentDeck={setCurrentDeck} />} />
+    <Route path="/carta/:id" element={<CardDetails cards={cards} status={status} />} />
+    <Route path="/equipo" element={<About />} />
+    <Route path="*" element={<NotFound />} />
+  </Routes>;
 }

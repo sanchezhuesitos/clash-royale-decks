@@ -1,4 +1,4 @@
-import React from 'react';
+import CardImage from './CardImage';
 import { Check, Sparkles } from 'lucide-react';
 
 const RARITY_STYLES = {
@@ -67,7 +67,7 @@ export default function CardItem({ card, onClick, isSelected, disabled }) {
 
         {/* Imagen de la carta */}
         <div className="w-full aspect-[4/5] flex items-center justify-center mt-1 mb-1.5">
-          <img
+          <CardImage
             src={card.image}
             alt={card.name}
             loading="lazy"
